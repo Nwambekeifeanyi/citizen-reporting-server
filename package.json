@@ -4,12 +4,8 @@
   "description": "",
   "main": "app.js",
   "type": "module",
-  "engines": {
-    "node": ">=20 <23"
-  },
   "scripts": {
-    "start": "node app.js",
-    "dev": "nodemon app.js"
+    "start": "nodemon app.js"
   },
   "keywords": [],
   "author": "",

@@ -5,18 +5,12 @@ import { regDate, time, today } from "../middlewares/date.js";
 import Incident from "../models/incident.js";
 
 const userCont = {
- getHome: async (req, res) => {
+getHome: async (req, res) => {
     try {
         const this_user_id = req.user;
-        const this_user = await User.findById(this_user_id).select('-password');
-
-        if (!this_user) {
-            return res.status(401).json({
-                success: false,
-                message: 'User not found',
-                redirectTo: '/auth/user-logout'
-            });
-        }
+        const this_user = this_user_id
+            ? await User.findById(this_user_id).select('-password')
+            : null;
 
         // Most recent reported incidents across all users
         const recents = await Incident.find()
@@ -24,11 +18,33 @@ const userCont = {
             .limit(10)
             .lean();
 
-        // Optional: incidents submitted by the logged-in user ("My Reports")
-        const myIncidents = await Incident.find({ authorEmail: this_user.email })
-            .sort({ createdAt: -1 })
-            .lean();
+        console.log(recents);
 
+        // Match user reports case-insensitively by email, or by user reference if present
+        let myIncidents = [];
+        if (this_user) {
+            const filters = [];
+            if (this_user.email) {
+                const escapedEmail = String(this_user.email)
+                    .trim()
+                    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                filters.push({ authorEmail: new RegExp(`^${escapedEmail}$`, 'i') });
+            }
+            if (this_user._id) {
+                filters.push(
+                    { userId: this_user._id },
+                    { author: this_user._id },
+                    { authorId: this_user._id }
+                );
+            }
+
+            myIncidents = filters.length
+                ? await Incident.find({ $or: filters }).sort({ createdAt: -1 }).lean()
+                : [];
+        }
+
+        console.log(myIncidents);
+        
         // Count incidents per category for quick dashboard stats/badges
         const categoryAgg = await Incident.aggregate([
             {
@@ -50,6 +66,8 @@ const userCont = {
             count: countByCategory.get(cat) || 0
         }));
 
+        const totalIncidents = await Incident.countDocuments();
+
         return res.status(200).json({
             success: true,
             data: {
@@ -57,10 +75,11 @@ const userCont = {
                 recents,
                 myIncidents,
                 categoryCounts,
-                totalIncidents: recents.length ? await Incident.countDocuments() : 0
+                totalIncidents
             }
         });
     } catch (error) {
+        console.error('getHome error:', error);
         return res.status(500).json({
             success: false,
             message: 'Failed to load incidents',

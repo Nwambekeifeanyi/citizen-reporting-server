@@ -23,11 +23,15 @@ const incidentSchema = new mongoose.Schema(
             type: String,
             default: ''
         },
+        image: {
+            type: String, // Cloudinary URL or base64 data URI
+            default: ''
+        },
         imagePublicId: {
             type: String, // Cloudinary URL or base64 data URI
             default: ''
         },
-        
+
         authorName: {
             type: String,
             default: 'Anonymous Citizen',

@@ -1,72 +1,30 @@
 import jwt from "jsonwebtoken";
 
-const checkAdmin = (req, res, next) => {
-  const token = req.cookies.jwt;
+export const checkUser = (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization || "";
+        const bearerToken = authHeader.startsWith("Bearer ")
+            ? authHeader.slice(7).trim()
+            : null;
+        const cookieToken = req.cookies && req.cookies.jwt ? req.cookies.jwt : null;
+        const token = bearerToken || cookieToken;
 
-  if (!token) {
-    return res.redirect("/admin/login");
-  }
+        if (!token) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+                redirectTo: "/auth/user-logout"
+            });
+        }
 
-  jwt.verify(token, process.env.TOKEN_SECRET, (error, decodedToken) => {
-    if (error) {
-      return res.redirect("/admin/login");
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded.id || decoded._id || decoded.userId || decoded;
+        return next();
+    } catch (err) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid or expired token",
+            redirectTo: "/auth/user-logout"
+        });
     }
-    req.admin = decodedToken.id;
-    console.log(`${req.headers.host}${req.originalUrl}`);
-    next();
-  });
 };
-
-
-
-const checkUser = (req, res, next) => {
-  const token = req.cookies.jwt;
-
-  if (!token) {
-    return res.redirect("/login");
-  }
-
-  jwt.verify(token, process.env.TOKEN_SECRET, (error, decodedToken) => {
-    if (error) {
-      return res.redirect("/login");
-    }
-    req.user = decodedToken.id;
-    console.log(req.user);
-    next();
-  });
-};
-
-
-
-const checkAdminLogout = (req, res, next) => {
-  const token = req.cookies.jwt;
-
-  if (!token) {
-    return next();
-  }
-
-  jwt.verify(token, process.env.TOKEN_SECRET, (error) => {
-    if (error) {
-      return next();
-    }
-    return res.redirect("/admin/dashboard");
-  });
-};
-
-
-const checkUserLogout = (req, res, next) => {
-  const token = req.cookies.jwt;
-
-  if (!token) {
-    return next();
-  }
-
-  jwt.verify(token, process.env.TOKEN_SECRET, (error) => {
-    if (error) {
-      return next();
-    }
-    return res.redirect("/account/dashboard");
-  });
-};
-
-export { checkAdmin, checkUser, checkAdminLogout, checkUserLogout };
