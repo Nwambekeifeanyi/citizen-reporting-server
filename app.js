@@ -8,7 +8,7 @@ import authRoute from "./src/routes/authRoute.js";
 dotenv.config();
 
 const app = express();
-const PORT = process.env.APP_PORT || 5000;
+const PORT = process.env.PORT || process.env.APP_PORT || 5000;
 
 // Middleware
 app.use(cors());
@@ -31,8 +31,8 @@ app.use((req, res) => {
 dbConnect()
     .then(() => {
         console.log("MongoDB connected");
-        app.listen(PORT, () => {
-            console.log(`Server running at http://localhost:${PORT}`);
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`Server running on port ${PORT}`);
         });
     })
     .catch((err) => {
