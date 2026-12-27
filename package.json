@@ -1,11 +1,15 @@
 {
-  "name": "trackify",
+  "name": "citizenwatch",
   "version": "1.0.0",
   "description": "",
   "main": "app.js",
   "type": "module",
+  "engines": {
+    "node": ">=20 <23"
+  },
   "scripts": {
-    "start": "nodemon app.js"
+    "start": "node app.js",
+    "dev": "nodemon app.js"
   },
   "keywords": [],
   "author": "",
